@@ -7,6 +7,9 @@ function App() {
   const [file, setFile] = useState(null);
   const [readme, setReadme] = useState("");
   const [repoUrl, setRepoUrl] = useState("");
+  const [envSample, setEnvSample] = useState("");
+  const [loading, setLoading] = useState(false);
+
 
   // const handleSubmit = async () => {
   //   const formData = new FormData();
@@ -24,6 +27,7 @@ function App() {
   // };
 
   const handleSubmit = async () => {
+    setLoading(true);
     try {
       const formData = new FormData();
 
@@ -40,9 +44,12 @@ function App() {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setReadme(res.data.readme);
+      setEnvSample(res.data.env_sample);
     } catch (err) {
       console.error(err);
       alert("Error: " + (err.response?.data?.detail || err.message));
+    }finally {
+      setLoading(false);
     }
   };
 
@@ -56,14 +63,25 @@ function App() {
     URL.revokeObjectURL(url);
   };
 
+  const downloadFile = (content, filename) => {
+    const blob = new Blob([content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="App">
       <h1>ReadmeBoost</h1>
 
-      <input type="file" onChange={(e) => setFile(e.target.files[0])} />
+      <input type="file" disabled={loading} onChange={(e) => setFile(e.target.files[0])} />
 
       <input
         type="text"
+        disabled={loading}
         placeholder="Paste GitHub repo URL"
         value={repoUrl}
         onChange={(e) => setRepoUrl(e.target.value)}
@@ -75,7 +93,7 @@ function App() {
         }}
       />
 
-      <button onClick={handleSubmit}>Generate Docs</button>
+      <button onClick={handleSubmit} disabled={loading}>Generate Docs</button>
 
       {readme && (
         <>
@@ -85,6 +103,20 @@ function App() {
           <button onClick={downloadReadme}>Download README</button>
         </>
       )}
+
+      {envSample && (
+        <button onClick={() => downloadFile(envSample, ".env.sample")}>
+          Download .env.sample
+        </button>
+      )}
+
+      {loading && (
+        <div>
+          <div className="spinner"></div>
+          <p>Analyzing your code…</p>
+        </div>
+      )}
+
     </div>
 
     // <div className="App">
